@@ -742,7 +742,8 @@ function buildOrders(headers, rows){
                  [/mark\s*express/i, 'markerp', a => 'https://crm.markerp.in/Frm_DocTrackWeb.aspx?docno=' + encodeURIComponent(a)],
                  [/fed\s*ex/i, 'fedex.com', a => 'https://www.fedex.com/fedextrack/?trknbr=' + encodeURIComponent(a)]]
         .find(x => x[0].test(courier));
-      if(a1 && C && (!link || link.indexOf(C[1]) < 0 || link.indexOf(a1) < 0 || /track-your-shipment\/?$/i.test(link))) link = C[2](a1);
+      if(a1 && /shiprocket/i.test(link) && link.indexOf(a1) >= 0 && !/shree|mark\s*express/i.test(courier)) { /* booked on Shiprocket: keep the Shiprocket link for any courier */ }
+      else if(a1 && C && (!link || link.indexOf(C[1]) < 0 || link.indexOf(a1) < 0 || /track-your-shipment\/?$/i.test(link))) link = C[2](a1);
       else if(a1 && link && !C && link.indexOf(a1) < 0 && /shreeanjani|shreemaruti|dtdc|delhivery|fedex|markerp/i.test(link)) link = '';
     }
     const cat = g(r, ix.cat) || (/^boxup\s*\d/i.test(id) ? 'B2C' : 'B2B');
