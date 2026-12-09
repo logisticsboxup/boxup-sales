@@ -367,7 +367,7 @@
   .podbx .th{display:flex;gap:10px;margin-top:10px;align-items:center;flex-wrap:wrap}.podbx .th a{width:74px;height:74px;border-radius:8px;background:#fff;border:1px solid #9fe1cb;display:flex;align-items:center;justify-content:center;overflow:hidden;font:800 13px 'Inter';color:#a32d2d;text-decoration:none}.podbx .th img{width:100%;height:100%;object-fit:cover}
   .podbx .who{font-size:12.5px;color:#0f6e56;line-height:1.55}.podbx .btn.p{background:#1e4a2c;color:#fff;border-color:#1e4a2c}
   .pdz{border:2.5px dashed #2e6b40;background:#f1f8f3;border-radius:12px;padding:22px 14px;text-align:center;cursor:pointer;margin-top:10px;transition:background .15s}
-  .pdz.over{background:#dcefe3;border-color:#1e4a2c}.pdz.sm{padding:10px}.pdz.sm .pdz-ic{display:none}
+  .pdz.over{background:#dcefe3;border-color:#1e4a2c}.podbx.dragon{outline:3px dashed #2e6b40;outline-offset:3px}.pdz.sm{padding:10px}.pdz.sm .pdz-ic{display:none}
   .pdz-ic{width:46px;height:46px;border-radius:50%;background:#e3f4e8;color:#1e7b3c;display:flex;align-items:center;justify-content:center;margin:0 auto 6px;font-size:24px;font-weight:800}
   .pdz b{display:block;font:800 15px 'Inter';color:#1b1f1c}.pdz small{color:#7a776c;font-size:12px}
   .pdz-or{display:flex;align-items:center;gap:10px;color:#9a9f9a;font:700 11.5px 'Inter';margin:10px 0}.pdz-or:before,.pdz-or:after{content:"";flex:1;height:1px;background:#e3e0d6}
@@ -1098,7 +1098,18 @@ function podWire(o){
   if($('podSh')) $('podSh').onclick = () => { const t = `Proof of delivery for order ${o.id}${o.name ? ' (' + o.name + ')' : ''}${o.trk ? ', AWB ' + o.trk.split(/[,\s]+/)[0] : ''}:\n` + L.join('\n') + '\n\nBoxUp Luxury Gifting'; window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank'); };
   if($('podAsk')) $('podAsk').onclick = () => { const t = `Hi, please upload the POD (proof of delivery) for order ${o.id}${o.name ? ' (' + o.name + ', ' + (o.city || '') + ')' : ''}${o.trk ? ', AWB ' + o.trk.split(/[,\s]+/)[0] : ''} on the BoxUp Partner page:\n${PARTNER_URL}?q=${encodeURIComponent(o.id)}\n\nThank you, BoxUp Luxury Gifting`; window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank'); };
   if($('podOpen')) $('podOpen').onclick = () => podDropOpen(o);
+  // drop files anywhere on the POD box (no need to press Upload POD first)
+  const bx = document.querySelector('#det .podbx');
+  if(bx){
+    const isF = e => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
+    ['dragenter','dragover'].forEach(t => bx.addEventListener(t, e => { if(!isF(e)) return; e.preventDefault(); bx.classList.add('dragon'); if($('podDrop') && $('podDrop').hidden) podDropOpen(o); }));
+    bx.addEventListener('dragleave', e => { if(!bx.contains(e.relatedTarget)) bx.classList.remove('dragon'); });
+    bx.addEventListener('drop', e => { if(!isF(e)) return; e.preventDefault(); bx.classList.remove('dragon'); if(e.target.closest('#podDz')) return; if(e.dataTransfer.files.length) podAdd(e.dataTransfer.files, o); });
+  }
 }
+// a file dropped next to the box must not open in the browser and leave the page
+window.addEventListener('dragover', e => { if(e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files')) e.preventDefault(); });
+window.addEventListener('drop', e => { if(e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files') && !e.defaultPrevented) e.preventDefault(); });
 /* Upload POD: drag & drop box + "Upload from PC"; photos are compressed before upload */
 let PODF = [];
 function podCompress(f){
@@ -1136,7 +1147,7 @@ function podDropDraw(o){
   const dz = $('podDz'), pick = () => $('podPick').click();
   ['dragenter','dragover'].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.add('over'); }));
   ['dragleave','drop'].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.remove('over'); }));
-  dz.addEventListener('drop', e => { if(e.dataTransfer && e.dataTransfer.files.length) podAdd(e.dataTransfer.files, o); });
+  dz.addEventListener('drop', e => { e.stopPropagation(); const bx = dz.closest('.podbx'); if(bx) bx.classList.remove('dragon'); if(e.dataTransfer && e.dataTransfer.files.length) podAdd(e.dataTransfer.files, o); });
   dz.onclick = pick; if($('podPc')) $('podPc').onclick = pick; if($('podPc2')) $('podPc2').onclick = pick;
   $('podPick').onchange = e => { podAdd(e.target.files, o); };
   d.querySelectorAll('.pdf-x').forEach(b => b.onclick = () => { PODF.splice(+b.dataset.i, 1); podDropDraw(o); });
