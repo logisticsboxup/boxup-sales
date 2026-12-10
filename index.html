@@ -123,8 +123,23 @@
   @media (max-width:640px){ .sum{grid-template-columns:1fr 1fr} .how{grid-template-columns:1fr} }
   /* ---------- Update pop-up + live tracking ---------- */
   .det{position:relative}
+  .dtop{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin:0 0 8px}
+  .dtop .rsbtn,.dtop .updbtn{position:static}
+  .prbtn{background:#fff8e6;color:#16311F;border:1.5px solid #c99a2e;border-radius:9px;padding:7px 11px;font:700 13px 'Inter';cursor:pointer;display:flex;gap:5px;align-items:center;white-space:nowrap}
+  .prbtn:hover{background:#fdefc8}
+  .chl{margin-top:10px;background:#f4f1e8;border-radius:10px;padding:8px 12px;font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .chl b{font-size:15px} .chl small{color:#7A776C;font-size:12px}
+  .chl .tg{border-radius:6px;padding:1px 6px;font-size:10.5px;font-weight:800;margin-left:4px}
+  .chl .tg.y{background:#e3f1e6;color:#1e7b3c} .chl .tg.n{background:#fbe7e5;color:#9E2B25}
+  .prdlg .pnow{background:#f7f4ec;border-radius:10px;padding:10px 12px;font-size:13.5px;margin-bottom:4px}
+  .prdlg label{display:block;font-size:12px;font-weight:800;color:#5d6b62;margin:12px 0 5px}
+  .prdlg .pamt{font-weight:800;font-size:17px}
+  .prchips{display:flex;gap:6px;flex-wrap:wrap}
+  .prchips button{border:1.5px solid #16311F;background:#fff;color:#16311F;border-radius:8px;padding:6px 11px;font:700 12.5px 'Inter';cursor:pointer}
+  .prchips button.on{background:#16311F;color:#fff}
+  .prdlg .pfoot{font-size:11.5px;color:#7A776C;margin-top:10px;line-height:1.45}
   .updbtn{position:absolute;top:18px;right:18px;background:#16311F;color:#fff;border:0;border-radius:9px;padding:8px 14px;font:700 13px 'Inter';display:flex;gap:6px;align-items:center;box-shadow:0 4px 12px rgba(22,49,31,.25);cursor:pointer}
-  .det h3{padding-right:220px;min-height:42px}
+  .det h3{padding-right:0;min-height:0}
   .probx{display:flex;gap:8px;align-items:center;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:600;margin:10px 0 2px}
   .csl{font-size:12px;color:#7A776C;margin-top:6px}
   .uov{position:fixed;inset:0;background:rgba(16,28,21,.55);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;z-index:80;padding:16px}
@@ -201,7 +216,7 @@
   .lcn b{color:#22201b}.lcn a{margin-left:auto;font-weight:700;color:#16311F;text-decoration:none}
   .lload{display:flex;align-items:center;gap:12px;justify-content:center;padding:50px 0;color:#7a776c;font-weight:600}
   .lspin{width:20px;height:20px;border:3px solid #e4ddcc;border-top-color:#16311F;border-radius:50%;animation:lsp 1s linear infinite}@keyframes lsp{to{transform:rotate(360deg)}}
-  @media (max-width:640px){ .flow{grid-template-columns:repeat(3,1fr);row-gap:16px} .flow:before,.flow .bar{display:none} .ug2{grid-template-columns:1fr} .uspan2{grid-column:auto} .det h3{padding-right:0;margin-top:40px} }
+  @media (max-width:640px){ .flow{grid-template-columns:repeat(3,1fr);row-gap:16px} .flow:before,.flow .bar{display:none} .ug2{grid-template-columns:1fr} .uspan2{grid-column:auto} .det h3{padding-right:0;margin-top:0} }
   /* ---------- Share on WhatsApp popup ---------- */
   .wa-ov{position:fixed;inset:0;background:rgba(22,21,18,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px;}
   .wa-ov[hidden]{display:none;}
@@ -723,7 +738,8 @@ function buildOrders(headers, rows){
     boxes: col('Total Boxes'), batch: col('Batch ID'), status: col('Dispatch Status'), cat: find(/^(category|order category|b2b ?\/ ?b2c)$/),
     dd: find(/^dispatch(ed)? date$/), dt: find(/^dispatch(ed)? time$/), dat: find(/^dispatched (at|on)$/),
     deliv: find(/^deliver(y|ed)( status)?$/), delivOn: find(/^delivered (on|date|at)$/),
-    os: col('Order Status'), pr: col('Problem'), note: col('Status Note'), upd: col('Status Updated'), cs: col('Courier Status'), pod: col('POD'), precv: col('Partner Received By'), pup: col('Partner Updated'), pby: col('Partner By'), pst: col('Partner Status')
+    os: col('Order Status'), pr: col('Problem'), note: col('Status Note'), upd: col('Status Updated'), cs: col('Courier Status'), pod: col('POD'), precv: col('Partner Received By'), pup: col('Partner Updated'), pby: col('Partner By'), pst: col('Partner Status'),
+    ach: col('Acct Charge'), asrc: col('Acct Source'), akg: col('Acct Kg'), anote: col('Acct Note'), aupd: col('Acct Updated')
   };
   const g = (r, i) => i >= 0 ? String(r[i] == null ? '' : r[i]).trim() : '';
   return rows.map((r, n) => {
@@ -768,6 +784,7 @@ function buildOrders(headers, rows){
     else if(problem === 'RTO') st = 'returned';
     else if(step !== 'Ready' && st !== 'partly') st = 'transit';
     return {
+      ach: g(r, ix.ach), asrc: g(r, ix.asrc), akg: g(r, ix.akg), anote: g(r, ix.anote), aupd: g(r, ix.aupd),
       step, problem, pod: g(r, ix.pod), precv: g(r, ix.precv), pup: g(r, ix.pup), pby: g(r, ix.pby), pst: g(r, ix.pst), note: g(r, ix.note), upd: g(r, ix.upd), cs: g(r, ix.cs),
       reOf: ((/^reship of\s+([^\s·]+)/i.exec(g(r, ix.src)) || [])[1] || ''), reWhy: ((/^reship of\s+[^\s·]+\s*·\s*(.+)$/i.exec(g(r, ix.src)) || [])[1] || ''),
       n, id, at: parseDate(g(r, ix.at)), atText: g(r, ix.at), src: g(r, ix.src), hub: g(r, ix.hub), name: g(r, ix.name), co: g(r, ix.co), sender: g(r, ix.sender), client: g(r, ix.sender) || g(r, ix.co),
@@ -1192,11 +1209,12 @@ function showDetail(o){
   const pi = o.problem && PROB_INFO[o.problem];
   const saTrack = /shree\s*anjani|mark\s*exp/i.test(o.courier) && o.trk;
   const rsNew = ORDERS.filter(x => x.reOf && x.reOf === o.id && x !== o);
-  $('det').innerHTML = `<button class="rsbtn" id="rsShip" title="Send this order again, or make a new order from it">&#8635; Reship</button><button class="updbtn" id="updBtn">&#9998; Update</button><h3>${esc(o.id)}</h3>
+  $('det').innerHTML = `<div class="dtop"><button class="rsbtn" id="rsShip" title="Send this order again, or make a new order from it">&#8635; Reship</button><button class="prbtn" id="prBtn" title="Enter the actual courier charge for this order">&#8377; Update price</button><button class="updbtn" id="updBtn">&#9998; Update</button></div><h3>${esc(o.id)}</h3>
     <div class="sub">${esc([o.sender ? 'Sender: ' + o.sender : '', o.co, o.name, o.phone].filter(Boolean).join(' · '))}</div>
     <div class="kv">${esc(addr)}${addr ? ' · ' : ''}<b>${o.boxes} box${o.boxes > 1 ? 'es' : ''}</b><br>
       Courier <b>${esc(o.courier || 'Not set')}</b>${o.trk ? ` · AWB ${o.link ? `<a href="${esc(o.link)}" target="_blank" rel="noopener">${esc(o.trk)}</a>` : esc(o.trk)}` : ''}
       ${o.mode ? `<br>Mode <b>${esc(o.mode)}</b>` : ''}${o.batch ? `<br><small style="color:#7A776C">Batch ${esc(o.batch)} · ${esc(o.src)}</small>` : ''}</div>
+    ${chLine(o)}
     ${pi ? `<div class="probx" style="background:${pi[2]};color:${pi[1]}">${pi[0]} ${esc(o.problem)} · ${pi[3]}</div>` : ''}
     ${o.note ? `<div class="csl">&#128221; ${esc(o.note)}</div>` : ''}
     ${o.cs ? `<div class="csl">&#128666; Courier says: ${esc(o.cs)}</div>` : ''}
@@ -1210,6 +1228,7 @@ function showDetail(o){
       <button class="btn" id="waBtn">&#128172; Share on WhatsApp</button>
     </div>`;
   $('updBtn').onclick = () => updOpen(o);
+  $('prBtn').onclick = () => prOpen(o);
   $('rsShip').onclick = () => rsOpen(o);
   if($('rsOf')) $('rsOf').onclick = () => { const x = ORDERS.find(y => y.id === o.reOf); if(x){ showDetail(x); if(typeof renderView === 'function') renderView(); } };
   $('det').querySelectorAll('[data-rsn]').forEach(a => a.onclick = e => { e.preventDefault(); const x = ORDERS.find(y => y.n === +a.dataset.rsn); if(x){ showDetail(x); if(typeof renderView === 'function') renderView(); } });
@@ -1896,6 +1915,51 @@ function rsGo(){
   $('rsOk').onclick = () => { RS = null; ov(''); setTimeout(load, 500); };
 }
 
+/* ---------- Update price: the actual courier charge of an order (Accounts uses it) ---------- */
+const PR_SRC = [['bill', 'Courier bill'], ['porter fare', 'Porter fare'], ['courier told', 'Courier told'], ['manual', 'Other']];
+const prSrcTxt = v => (PR_SRC.find(x => x[0] === String(v || '').toLowerCase()) || [0, v || ''])[1];
+const inr = v => '&#8377;' + Number(v).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+function chLine(o){
+  const has = o.ach !== '' && o.ach != null && !isNaN(Number(o.ach));
+  return `<div class="chl"><span>Courier charge ${has ? `<b>${inr(o.ach)}</b><span class="tg y">${esc(prSrcTxt(o.asrc) || 'saved')}</span>` : '<span class="tg n">not entered</span>'}</span>${has && (o.akg || o.anote) ? `<small>${esc([o.akg ? o.akg + ' kg' : '', o.anote].filter(Boolean).join(' · '))}</small>` : ''}</div>`;
+}
+let PR = null;
+function prOpen(o){
+  const has = o.ach !== '' && o.ach != null && !isNaN(Number(o.ach));
+  PR = { o, src: has && PR_SRC.some(x => x[0] === String(o.asrc).toLowerCase()) ? String(o.asrc).toLowerCase() : (/porter/i.test(o.courier) ? 'porter fare' : 'bill') };
+  ov(`<div class="udlg sm prdlg"><div class="uh"><span class="ic">&#8377;</span><div><h3>Update courier charge</h3><div class="s">${esc([o.id, o.courier || 'No courier', o.trk ? 'AWB ' + o.trk.split(/[,\s]+/)[0] : ''].filter(Boolean).join(' · '))}</div></div></div>
+    <div class="ub">
+      <div class="pnow">${has ? `Now: <b>${inr(o.ach)}</b> · ${esc(prSrcTxt(o.asrc) || 'saved')}${o.aupd ? ' · ' + esc(o.aupd) : ''}` : 'Now: <b>not entered</b> · Accounts works it out from the rate card until you enter the real charge'}<br><span style="color:#7A776C">${esc([o.boxes + ' box' + (o.boxes > 1 ? 'es' : ''), o.pin, o.mode].filter(Boolean).join(' · '))}</span></div>
+      <label for="prAmt">Actual charge &#8377; (incl. GST)</label><input class="uin pamt" id="prAmt" inputmode="decimal" value="${has ? esc(o.ach) : ''}" placeholder="e.g. 420">
+      <label>Where is this from?</label><div class="prchips" id="prSrc">${PR_SRC.map(x => `<button type="button" data-v="${x[0]}" class="${PR.src === x[0] ? 'on' : ''}">${x[1]}</button>`).join('')}</div>
+      <label for="prKg">Charged weight kg (optional)</label><input class="uin" id="prKg" inputmode="decimal" value="${esc(o.akg || '')}" placeholder="e.g. 6">
+      <label for="prNote">Note (optional)</label><input class="uin" id="prNote" maxlength="150" value="" placeholder="e.g. weight difference">
+      <div class="pfoot">Saved in the Label Log on every label of this order. Accounts (Ledger, Summary, Excel) uses it right away.</div>
+    </div>
+    <div class="uerr" id="uErr"></div>
+    <div class="ufoot">${has ? '<button class="btn" id="prClr" title="Remove the saved charge">Remove charge</button>' : ''}<span style="flex:1"></span><button class="btn" id="prNo">Cancel</button><button class="btn g" id="prOk">Save charge</button></div></div>`);
+  $('prSrc').onclick = e => { const b = e.target.closest('[data-v]'); if(!b) return; PR.src = b.dataset.v; $('prSrc').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
+  $('prNo').onclick = () => ov('');
+  $('prOk').onclick = () => prSave(false);
+  if($('prClr')) $('prClr').onclick = () => prSave(true);
+  $('prAmt').addEventListener('keydown', e => { if(e.key === 'Enter') prSave(false); });
+  setTimeout(() => { $('prAmt').focus(); $('prAmt').select(); }, 50);
+}
+async function prSave(clear){
+  const o = PR.o, amt = $('prAmt').value.replace(/[₹,\s]/g, ''), kg = $('prKg').value.replace(/[^\d.]/g, '');
+  if(!clear && !(amt !== '' && Number(amt) >= 0)){ $('uErr').textContent = 'Enter the charge in rupees'; $('prAmt').focus(); return; }
+  if(clear && !confirm('Remove the saved charge for ' + o.id + '?')) return;
+  const btn = clear ? $('prClr') : $('prOk'), t0 = btn.textContent; btn.disabled = true; btn.textContent = 'Saving…'; $('uErr').textContent = '';
+  const body = { action:'acct', op:'setid', id:o.id, ch: clear ? '' : Number(amt), src: PR.src, note: $('prNote').value.trim(), by:'Order Tracker' };
+  if(clear) body.clear = true; else if(kg) body.kg = Number(kg);
+  try {
+    const d = await fetch(LOG_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body) }).then(r => r.json());
+    if(!d || !d.ok) throw new Error((d && d.error) || 'Could not save');
+    ORDERS.filter(x => x.id === o.id).forEach(x => Object.assign(x, { ach: d.ch === '' ? '' : String(d.ch), asrc: d.src, akg: d.kg === '' || d.kg == null ? (clear ? '' : x.akg) : String(d.kg), anote: d.note, aupd: d.at }));
+    ov(''); podToast(clear ? '&#10004; Charge removed · ' + esc(o.id) : '&#10004; Charge saved · ' + esc(o.id) + ' · ' + inr(d.ch));
+    if(SEL === o) showDetail(o);
+  } catch(e){ btn.disabled = false; btn.textContent = t0; $('uErr').textContent = e.message === 'Failed to fetch' ? 'Could not reach the Google Sheet. Check the internet.' : e.message; }
+}
 function updOpen(o){ UP = {o, step:o.step, problem:o.problem, edit:false, open:false}; updDraw(true); }
 function updDraw(first){
   const o = UP.o, k = STEPS.indexOf(UP.step), pi = UP.problem && PROB_INFO[UP.problem];
