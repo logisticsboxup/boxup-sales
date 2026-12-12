@@ -730,6 +730,17 @@ function parseDate(t){
 const fmtD = d => d ? d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}) : '';
 const fmtDT = d => d ? d.toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}) : '';
 
+/* a reship / repeat of an order with no Sender Company takes the company of its main order
+   (EST-004903-R1 -> EST-004903, "Reship of EST-004903 ...") */
+function clientFill(list){
+  const by = {}; list.forEach(o => { if(o.client) by[String(o.id).toUpperCase()] = o.client; });
+  list.forEach(o => {
+    if(o.client) return;
+    const m = /reship of\s+([^\s·]+)/i.exec(o.src || ''), base = (m ? m[1] : String(o.id).replace(/-R\d+$/i, '')).toUpperCase();
+    if(base !== String(o.id).toUpperCase() && by[base]){ o.client = by[base]; o.clientFrom = base; }
+  });
+  return list;
+}
 function buildOrders(headers, rows){
   const H = headers.map(h => String(h || '').trim().toLowerCase());
   const col = (...names) => { for(const n of names){ const i = H.indexOf(n.toLowerCase()); if(i >= 0) return i; } return -1; };
@@ -824,7 +835,8 @@ function applyFilters(){
   const BASE = ORDERS.filter(o => {
     if(from && (!o.at || o.at < from)) return false;
     if(to && (!o.at || o.at > to)) return false;
-    if(co && coKey(o.client) !== coKey(co)) return false;   // Sender Company is the client reference (falls back to Company); spellings like ProFx / Profx count as one
+    if(co && coKey(o.client) !== coKey(co)) return false;
+    if(FROMCO && String(FROMCO.k).charAt(0) === '~' && grpKey(o) !== FROMCO.k) return false;   // B2C or Custom / no company group opened   // Sender Company is the client reference (falls back to Company); spellings like ProFx / Profx count as one
     if(cr && o.courier !== cr) return false;
     if(q){
       const hay = [o.id, o.name, o.sender, o.co, o.phone, o.trk, o.city, o.batch, o.src].join(' ').toLowerCase();
@@ -886,10 +898,11 @@ const coKey = s => { const n = String(s || '').toLowerCase().replace(/&/g, 'and'
 const ini = s => (String(s).replace(/[^A-Za-z0-9 ]/g, ' ').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2) || '?').toUpperCase();
 const bucket = o => o.cx ? 'cx' : o.st === 'delivered' ? 'del' : o.problem === 'RTO' || o.st === 'returned' ? 'rto' : o.step === 'Out for Delivery' ? 'ofd' : (o.st === 'transit' || o.st === 'partly') ? 'tr' : 'pen';
 const BK = { del:['delivered', '#2E7D32'], tr:['in transit', '#1a56b8'], ofd:['out for delivery', '#0b6aa8'], pen:['ready / pending', '#b08a3a'], rto:['RTO', '#9E2B25'], cx:['cancelled', '#b9b4a6'] };
+const grpKey = o => o.client ? coKey(o.client) : o.cat === 'B2C' ? '~b2c' : '~nob2b';
 function groupsOf(list){
   const m = new Map();
   list.forEach(o => {
-    const name = o.client || '', k = name ? coKey(name) : '~b2c';
+    const name = o.client || '', k = grpKey(o);   // B2B / custom orders with no company never go in the B2C group
     let g = m.get(k); if(!g){ g = {k, names:{}, list:[]}; m.set(k, g); }
     g.list.push(o); if(name) g.names[name] = (g.names[name] || 0) + 1;
   });
@@ -897,14 +910,15 @@ function groupsOf(list){
     const nm = Object.keys(g.names).sort((a, b) => g.names[b] - g.names[a])[0] || '';
     const c = {del:0, tr:0, ofd:0, pen:0, rto:0, cx:0}; g.list.forEach(o => c[bucket(o)]++);
     const last = g.list.reduce((a, o) => o.at && (!a || o.at > a) ? o.at : a, null);
-    return Object.assign(g, {name: nm || 'B2C / no company', b2c: !nm, c, last, couriers: [...new Set(g.list.map(o => o.courier).filter(Boolean))]});
-  }).sort((a, b) => (a.b2c - b.b2c) || b.list.length - a.list.length);
+    const sub = g.k === '~b2c' ? 'B2C orders (BoxUp website)' : g.k === '~nob2b' ? 'B2B and custom orders with no Sender Company' : '';
+    return Object.assign(g, {name: nm || (g.k === '~b2c' ? 'B2C' : 'Custom / no company'), b2c: !nm, sub, c, last, couriers: [...new Set(g.list.map(o => o.courier).filter(Boolean))]});
+  }).sort((a, b) => (a.b2c - b.b2c) || (a.b2c && b.b2c ? (a.k === '~b2c' ? -1 : 1) : 0) || b.list.length - a.list.length);
 }
 function sbar(g, cls){ return `<div class="${cls}">${Object.keys(BK).map(k => g.c[k] ? `<i style="width:${g.c[k] / g.list.length * 100}%;background:${BK[k][1]}" title="${g.c[k]} ${BK[k][0]}"></i>` : '').join('')}</div>`; }
 function renderView(){
   document.querySelectorAll('#vBy button').forEach(b => b.classList.toggle('on', b.dataset.v === VM.by));
   document.querySelectorAll('#vLay button').forEach(b => b.classList.toggle('on', b.dataset.v === VM.lay));
-  if(FROMCO && (VM.by === 'co' || coKey($('fCompany').value) !== FROMCO.k)) FROMCO = null;
+  if(FROMCO && (VM.by === 'co' || (String(FROMCO.k).charAt(0) !== '~' && coKey($('fCompany').value) !== FROMCO.k))) FROMCO = null;
   $('bkBtn').hidden = !FROMCO;
   $('rfBtn').hidden = false; if(!RF) $('rfBtn').innerHTML = FROMCO ? '&#8635; Refresh statuses' : '&#8635; Refresh all courier statuses'; $('upBtn').hidden = !!FROMCO;
   if(!FROMCO && !RF){ $('rfM').hidden = true; $('rfP').hidden = true; }
@@ -944,7 +958,7 @@ function renderView(){
   const lgd = g => Object.keys(BK).filter(k => g.c[k]).map(k => `<span style="--c:${BK[k][1]}">${g.c[k]} ${BK[k][0]}</span>`).join('');
   if(VM.lay === 'grid'){
     box.innerHTML = `<div class="cg">${G.map(g => `<div class="cc" data-k="${esc(g.k)}">
-        <div class="t" data-a="orders"><div class="av">${g.b2c ? '&#128100;' : esc(ini(g.name))}</div><div><h4>${esc(g.name)}</h4><small>${g.b2c ? 'B2C and orders without a company' : 'Last order ' + esc(dt(g.last))}</small></div></div>
+        <div class="t" data-a="orders"><div class="av">${g.b2c ? '&#128100;' : esc(ini(g.name))}</div><div><h4>${esc(g.name)}</h4><small>${g.b2c ? esc(g.sub) : 'Last order ' + esc(dt(g.last))}</small></div></div>
         <div class="big">${g.list.length} <small>order${g.list.length > 1 ? 's' : ''}</small></div>
         ${sbar(g, 'sbar')}<div class="lgd">${lgd(g)}</div>
         <div class="ft"><span>${esc(g.couriers.join(', '))}</span><button type="button" class="lnkb" data-a="orders">View orders &rarr;</button></div>
@@ -1029,7 +1043,7 @@ function setView(by, lay){
   render();
 }
 function openCompany(g){
-  const sel = $('fCompany'), want = coKey(g.name);
+  const sel = $('fCompany'), want = g.b2c ? g.k : coKey(g.name);
   const opt = [...sel.options].find(x => x.value && coKey(x.value) === want);
   if(opt) sel.value = opt.value;
   FROMCO = {k: want, name: g.name, by: VM.by, lay: VM.lay, y: window.scrollY, prevCo: ''};
@@ -2344,7 +2358,7 @@ async function load(){
 /* puts a feed answer on screen (used for the saved copy and for fresh data) */
 function showData(d){
     const selN = SEL && SEL.n;
-    ORDERS = buildOrders(d.headers || [], d.rows || []);
+    ORDERS = clientFill(buildOrders(d.headers || [], d.rows || []));
     SEL = ORDERS.find(o => o.n === selN) || null;
     const cos = [...new Set(ORDERS.map(o => o.client).filter(Boolean))].sort((a, b) => a.localeCompare(b));
     const crs = [...new Set(ORDERS.map(o => o.courier).filter(Boolean))].sort((a, b) => a.localeCompare(b));
