@@ -790,7 +790,7 @@ function buildOrders(headers, rows){
       else if(a1 && C && (!link || link.indexOf(C[1]) < 0 || link.indexOf(a1) < 0 || /track-your-shipment\/?$/i.test(link))) link = C[2](a1);
       else if(a1 && link && !C && link.indexOf(a1) < 0 && /shreeanjani|shreemaruti|dtdc|delhivery|fedex|markerp/i.test(link)) link = '';
     }
-    const cat = g(r, ix.cat) || (/^boxup\s*\d/i.test(id) ? 'B2C' : 'B2B');
+    const cat = /^#?\s*boxup/i.test(id) ? 'B2C' : (g(r, ix.cat) || 'B2B');   // Order ID BoxUp… or #BoxUp… = website order = B2C
     // order journey: the saved Order Status, never behind what the gate or courier already show
     const osT = g(r, ix.os), prT = g(r, ix.pr);
     const old = st === 'delivered' ? 'Delivered' : (st === 'transit' || st === 'partly') ? (/transit/i.test(delivTxt) ? 'In Transit' : 'Dispatched') : 'Ready';
