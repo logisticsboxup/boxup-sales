@@ -65,7 +65,10 @@
   a{color:#1155cc;}
   .mu{color:#aaa;}
   .st{border-radius:12px;padding:3px 10px;font-weight:700;font-size:11.5px;white-space:nowrap;display:inline-block;}
-  .s-ofd{background:#e3f1fb;color:#0b6aa8;} .s-rto{background:#fbe4e2;color:#9E2B25;} .s-rs{background:#fdf1d6;color:#9a6400;}
+  .s-ofd{background:#e3f1fb;color:#0b6aa8;} .s-rto{background:#fbe4e2;color:#9E2B25;} .s-rs{background:#fdf1d6;color:#9a6400;} .s-ut{background:#f3e8ff;color:#6b21a8;} .s-lost{background:#e9e9e9;color:#111;} .s-dmg{background:#ffedd5;color:#c2410c;}
+  .tl div.am:before{background:#d99a00;} .tl div.rd:before{background:#c62828;} .tl div.pu:before{background:#7e3fbf;} .tl div.bk:before{background:#111;} .tl div.or:before{background:#ea7a1a;} .tl div.gy:before{background:#ccc;}
+  .tl div.am b{color:#9a6400;} .tl div.rd b{color:#9E2B25;} .tl div.pu b{color:#6b21a8;} .tl div.or b{color:#c2410c;} .tl div.gy b{color:#999;}
+  .attc{display:inline-block;background:#fdf1d6;color:#9a6400;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:800;margin-left:6px}
   .s-del{background:#e6f4ea;color:#2E7D32;} .s-tr{background:#e8f0fe;color:#1a56b8;} .s-rd{background:#fff3dc;color:#8a5a00;} .s-pt{background:#fde8d7;color:#9a4a10;} .s-no{background:#f1f1f1;color:#555;} .s-cx{background:#fbe7e5;color:#9E2B25;text-decoration:none;font-weight:700;}
   .cxbox{background:#fbe7e5;color:#9E2B25;border:1px solid #f0c6c1;border-radius:9px;padding:10px 12px;margin:10px 0;font-weight:700;font-size:13.5px;}
   .cxbox small{display:block;font-weight:500;color:#7a3a35;margin-top:2px;}
@@ -550,7 +553,8 @@
     <select id="fCompany" title="Sender Company (your client)"><option value="">Sender Company: All</option></select>
     <select id="fCourier"><option value="">Courier: All</option></select>
     <select id="fStatus" title="Status"><option value="">Status: All</option>
-      <optgroup label="Order status"><option value="ready">Ready for dispatch</option><option value="transit">Dispatched / In transit</option><option value="ofd">Out for delivery</option><option value="delivered">Delivered</option><option value="prob">Problems</option><option value="cx">Order cancelled</option></optgroup>
+      <optgroup label="Order status"><option value="ready">Ready for dispatch</option><option value="transit">Dispatched / In transit</option><option value="ofd">Out for delivery</option><option value="delivered">Delivered</option><option value="prob">Problems (all)</option><option value="cx">Order cancelled</option></optgroup>
+      <optgroup label="Problems"><option value="p:Undelivered">&#8635; Undelivered (failed attempt)</option><option value="p:Rescheduled">&#8635; Rescheduled</option><option value="p:Untrackable">&#9888; Untrackable</option><option value="p:RTO">&#8617; RTO (all stages)</option><option value="r:RTO Initiated">&#8617; RTO Initiated</option><option value="r:RTO In Transit">&#8617; RTO In Transit</option><option value="r:RTO Delivered">&#8617; RTO Delivered</option><option value="p:Lost">&#10006; Lost</option><option value="p:Damaged">&#128165; Damaged</option></optgroup>
       <optgroup label="Companies"><option value="alldel">&#9989; All delivered (100%)</option></optgroup></select>
     <select id="fType" title="Type"><option value="">Type: All</option><option value="b2b">B2B</option><option value="b2c">B2C</option><option value="intl">International</option></select>
     <span id="fTags" class="ftags"></span>
@@ -724,10 +728,11 @@ let ORDERS = [], VIEW = [], FILTER = 'all', SEL = null, ADG = [];
 const MON = {jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
 function parseDate(t){
   t = String(t || '').trim(); if(!t) return null;
-  let m = t.match(/^(\d{1,2})[-\/ ]([A-Za-z]{3})[A-Za-z]*[-\/ ,]+(\d{4})(?:[ ,T]+(\d{1,2}):(\d{2}))?/);
-  if(m) return new Date(+m[3], MON[m[2].toLowerCase()] ?? 0, +m[1], +(m[4]||0), +(m[5]||0));
-  m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
-  if(m) return new Date(+m[3], +m[2]-1, +m[1], +(m[4]||0), +(m[5]||0));
+  const hh = (h, ap) => { h = +(h || 0); if(ap){ h = h % 12 + (/p/i.test(ap) ? 12 : 0); } return h; };   // 2:58 PM -> 14:58 (was read as 02:58 am)
+  let m = t.match(/^(\d{1,2})[-\/ ]([A-Za-z]{3})[A-Za-z]*[-\/ ,]+(\d{4})(?:[ ,T]+(\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp][Mm])?)?/);
+  if(m) return new Date(+m[3], MON[m[2].toLowerCase()] ?? 0, +m[1], hh(m[4], m[6]), +(m[5]||0));
+  m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp][Mm])?)?/);
+  if(m) return new Date(+m[3], +m[2]-1, +m[1], hh(m[4], m[6]), +(m[5]||0));
   const d = new Date(t); return isNaN(d) ? null : d;
 }
 const fmtD = d => d ? d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}) : '';
@@ -756,7 +761,8 @@ function buildOrders(headers, rows){
     dd: find(/^dispatch(ed)? date$/), dt: find(/^dispatch(ed)? time$/), dat: find(/^dispatched (at|on)$/),
     deliv: find(/^deliver(y|ed)( status)?$/), delivOn: find(/^delivered (on|date|at)$/),
     os: col('Order Status'), pr: col('Problem'), note: col('Status Note'), upd: col('Status Updated'), cs: col('Courier Status'), pod: col('POD'), precv: col('Partner Received By'), pup: col('Partner Updated'), pby: col('Partner By'), pst: col('Partner Status'),
-    ach: col('Acct Charge'), asrc: col('Acct Source'), akg: col('Acct Kg'), anote: col('Acct Note'), aupd: col('Acct Updated')
+    ach: col('Acct Charge'), asrc: col('Acct Source'), akg: col('Acct Kg'), anote: col('Acct Note'), aupd: col('Acct Updated'),
+    att: col('Attempts'), alog: col('Attempt Log'), tlog: col('Track Log'), rst: col('RTO Stage'), rch: col('RTO Charge'), rsrc: col('RTO Charge Src')
   };
   const g = (r, i) => i >= 0 ? String(r[i] == null ? '' : r[i]).trim() : '';
   return rows.map((r, n) => {
@@ -804,6 +810,7 @@ function buildOrders(headers, rows){
     return {
       cx: !!cxTxt, cxTxt,
       ach: g(r, ix.ach), asrc: g(r, ix.asrc), akg: g(r, ix.akg), anote: g(r, ix.anote), aupd: g(r, ix.aupd),
+      att: parseInt(g(r, ix.att), 10) || 0, alog: g(r, ix.alog), tlog: g(r, ix.tlog), rst: g(r, ix.rst), rch: g(r, ix.rch), rsrc: g(r, ix.rsrc),
       step, problem, pod: g(r, ix.pod), precv: g(r, ix.precv), pup: g(r, ix.pup), pby: g(r, ix.pby), pst: g(r, ix.pst), note: g(r, ix.note), upd: g(r, ix.upd), cs: g(r, ix.cs),
       reOf: ((/^reship of\s+([^\s·]+)/i.exec(g(r, ix.src)) || [])[1] || ''), reWhy: ((/^reship of\s+[^\s·]+\s*·\s*(.+)$/i.exec(g(r, ix.src)) || [])[1] || ''),
       n, id, at: parseDate(g(r, ix.at)), atText: g(r, ix.at), src: g(r, ix.src), hub: g(r, ix.hub), name: g(r, ix.name), co: g(r, ix.co), sender: g(r, ix.sender), client: g(r, ix.sender) || g(r, ix.co),
@@ -820,10 +827,10 @@ const ST = {
   ready: ['Ready for dispatch', 's-rd'], held: ['Not dispatched', 's-no'], other: ['', 's-no'], cancelled: ['Order cancelled', 's-cx']
 };
 const STEPS = ['Ready', 'Dispatched', 'In Transit', 'At Destination', 'Out for Delivery', 'Delivered'];
-const PROBS = ['Rescheduled', 'RTO', 'Escalated'];
-const STEP_CLS = {'Ready':'s-rd', 'Dispatched':'s-tr', 'In Transit':'s-tr', 'At Destination':'s-tr', 'Out for Delivery':'s-ofd', 'Delivered':'s-del', 'Rescheduled':'s-rs', 'RTO':'s-rto', 'Escalated':'s-rto', 'Cancelled':'s-cx'};
-const PROB_INFO = {Rescheduled:['&#8635;', '#b7791f', '#fdf3df', 'New delivery date'], RTO:['&#8617;', '#9E2B25', '#fbe7e5', 'Returned to origin'], Escalated:['&#9888;', '#c0392b', '#fbe7e5', 'Raised with courier']};
-const stLabel = o => o.cx ? 'Order cancelled' : o.problem || (o.st === 'partly' && o.step === 'Dispatched' ? 'Partly dispatched' : o.step === 'Ready' ? 'Ready for dispatch' : o.step);
+const PROBS = ['Undelivered', 'Rescheduled', 'Untrackable', 'RTO', 'Lost', 'Damaged', 'Escalated'];
+const STEP_CLS = {'Ready':'s-rd', 'Dispatched':'s-tr', 'In Transit':'s-tr', 'At Destination':'s-tr', 'Out for Delivery':'s-ofd', 'Delivered':'s-del', 'Rescheduled':'s-rs', 'Undelivered':'s-rs', 'Untrackable':'s-ut', 'Lost':'s-lost', 'Damaged':'s-dmg', 'RTO':'s-rto', 'Escalated':'s-rto', 'Cancelled':'s-cx'};
+const PROB_INFO = {Undelivered:['&#8635;', '#b7791f', '#fdf3df', 'Delivery attempt failed'], Untrackable:['&#9888;', '#6b21a8', '#f3e8ff', 'Courier cannot trace it right now'], Lost:['&#10006;', '#111111', '#e9e9e9', 'Declared lost by the courier · raise a claim'], Damaged:['&#128165;', '#c2410c', '#ffedd5', 'Damaged in transit · reship or claim'], Rescheduled:['&#8635;', '#b7791f', '#fdf3df', 'New delivery date'], RTO:['&#8617;', '#9E2B25', '#fbe7e5', 'Returned to origin'], Escalated:['&#9888;', '#c0392b', '#fbe7e5', 'Raised with courier']};
+const stLabel = o => o.cx ? 'Order cancelled' : o.problem === 'Undelivered' ? 'Undelivered · attempt ' + (o.att || 1) : o.problem === 'RTO' ? (o.rst || 'RTO') : o.problem || (o.st === 'partly' && o.step === 'Dispatched' ? 'Partly dispatched' : o.step === 'Ready' ? 'Ready for dispatch' : o.step);
 const stChip = o => `<span class="st ${STEP_CLS[o.problem || o.step] || 's-no'}">${esc(stLabel(o))}</span>`;
 
 /* ---------- filters ---------- */
@@ -849,7 +856,7 @@ function applyFilters(){
   });
   const ST = $('fStatus').value, TY = $('fType').value;
   const tyOk = (o, t) => !t || (t === 'b2b' ? o.cat === 'B2B' : t === 'b2c' ? o.cat === 'B2C' : !!o.intl);
-  const stOk = (o, t) => t === 'cx' ? o.cx : o.cx ? (!t && !!q) : !t || t === 'alldel' || (t === 'ready' ? (o.st === 'ready' || o.st === 'held') : t === 'transit' ? (o.st === 'transit' || o.st === 'partly') : t === 'delivered' ? o.st === 'delivered' : t === 'ofd' ? o.step === 'Out for Delivery' : !!o.problem);
+  const stOk = (o, t) => t === 'cx' ? o.cx : o.cx ? (!t && !!q) : !t || t === 'alldel' || (t === 'ready' ? (o.st === 'ready' || o.st === 'held') : t === 'transit' ? (o.st === 'transit' || o.st === 'partly') : t === 'delivered' ? o.st === 'delivered' : t === 'ofd' ? o.step === 'Out for Delivery' : t.slice(0, 2) === 'p:' ? o.problem === t.slice(2) : t.slice(0, 2) === 'r:' ? (o.problem === 'RTO' && (o.rst || 'RTO Initiated') === t.slice(2)) : !!o.problem);
   const byType = BASE.filter(o => tyOk(o, TY));
   ADG = groupsOf(byType).filter(g => !g.b2c && g.list.length && g.list.every(o => o.st === 'delivered'));
   ADG.sort((a, b) => (b.last || 0) - (a.last || 0));
@@ -1215,6 +1222,49 @@ async function podSave(o){
     $('podMsg').textContent = (done ? done + ' uploaded, ' : '') + 'not uploaded: ' + err.message;
   }
 }
+/* ---------- statuses v2: attempts, RTO stages, Lost, Damaged (Track Log written by the tracker) ---------- */
+function tlEvents(o){
+  return String(o.tlog || '').split('\n').map(l => l.split(' | ')).filter(a => a.length >= 2 && a[1])
+    .map(a => ({ at: parseDate(a[0]), atTxt: a[0], step: a[1].trim(), txt: (a.slice(2).join(' | ') || '').trim() }));
+}
+const lastAttempt = o => { const l = String(o.alog || '').split('\n').filter(Boolean).pop(); return l ? l.split(' | ') : null; };
+function probTxt(o){
+  if(o.problem === 'Undelivered') return `Undelivered · attempt ${o.att || 1} of 3`;
+  if(o.problem === 'RTO') return o.rst || 'RTO';
+  return o.problem;
+}
+function probSub(o, pi){
+  if(o.problem === 'Undelivered'){ const a = lastAttempt(o); return (a && a[2] ? a[2] : 'Not delivered') + (a && a[1] ? ' · ' + fmtDT(parseDate(a[1])) : '') + ((o.att || 1) >= 3 ? ' · next: RTO' : ''); }
+  if(o.problem === 'RTO') return o.rst === 'RTO Delivered' ? 'Back at our warehouse' : o.rst === 'RTO In Transit' ? 'Coming back to our warehouse' : 'Return started';
+  return pi[3];
+}
+function tlHtml(o, k, sub){
+  const ev = tlEvents(o), first = s => ev.find(e => e.step === s), when = e => e && e.at ? fmtDT(e.at) : '';
+  const row = (cls, b, small) => `<div class="${cls}"><b>${b}</b><small>${small}</small></div>`;
+  const base = ['Ready', 'Dispatched', 'In Transit', 'At Destination'].map((s, i) => {
+    const e = i >= 2 && first(s);
+    return row(i <= k || e ? 'ok' : '', s === 'Ready' ? 'Label printed' : s === 'Dispatched' ? (o.st === 'partly' ? 'Partly dispatched' : 'Dispatched from gate') : s, e ? when(e) + (s === 'At Destination' ? ' · reached the delivery city' : ' · with ' + esc(o.courier || 'courier')) : sub[s]);
+  }).join('');
+  const late = ev.filter(e => !/^(In Transit|At Destination|Dispatched|Ready)$/.test(e.step));
+  if(!late.length && !o.problem) return base + row(k >= 4 ? 'ok' : '', 'Out for Delivery', sub['Out for Delivery']) + row(k >= 5 ? 'ok' : '', 'Delivered', sub['Delivered']);
+  let ofd = 0, html = base;
+  const CL = { 'Undelivered':'am', 'Rescheduled':'am', 'Untrackable':'pu', 'Lost':'bk', 'Damaged':'or', 'RTO Initiated':'rd', 'RTO In Transit':'rd', 'RTO Delivered':'rd', 'Delivered':'ok', 'Out for Delivery':'ok' };
+  late.forEach(e => {
+    if(e.step === 'Out for Delivery'){ ofd++; html += row('ok', `Out for Delivery · attempt ${ofd}`, when(e) || 'with the delivery boy'); return; }
+    if(e.step === 'Undelivered'){ if(!ofd) { ofd++; html += row('ok', 'Out for Delivery · attempt 1', when(e) ? 'same day' : 'with the delivery boy'); } html += row('am', '&#8635; Not delivered', esc([when(e), e.txt].filter(Boolean).join(' · '))); return; }
+    const lab = /^RTO/.test(e.step) ? '&#8617; ' + e.step : e.step === 'Lost' ? '&#10006; Lost' : e.step === 'Damaged' ? '&#128165; Damaged' : e.step === 'Untrackable' ? '&#9888; Untrackable' : e.step === 'Rescheduled' ? '&#8635; Rescheduled' : e.step;
+    html += row(CL[e.step] || 'ok', lab, esc([when(e), e.txt].filter(Boolean).join(' · ')));
+  });
+  // what comes next (grey)
+  if(o.problem === 'RTO'){
+    const st = ['RTO Initiated', 'RTO In Transit', 'RTO Delivered'], at = st.indexOf(o.rst || 'RTO Initiated');
+    st.slice(at + 1).forEach(s => html += row('gy', '&#8617; ' + s, s === 'RTO Delivered' ? 'waiting · back at our warehouse' : 'waiting'));
+  } else if(o.step !== 'Delivered' && !/^(Lost|Damaged)$/.test(o.problem)){
+    if(o.problem === 'Undelivered') html += row('gy', `Out for Delivery · attempt ${(o.att || 1) + 1}`, (o.att || 1) >= 3 ? 'after 3 failed attempts the order goes RTO' : 'waiting for the next attempt');
+    if(!late.some(e => e.step === 'Delivered')) html += row('gy', 'Delivered', 'waiting for courier update');
+  }
+  return html;
+}
 function showDetail(o){
   SEL = o;
   if(!o){ $('det').innerHTML = '<div class="empty">Click an order to see its details and timeline.</div>'; return; }
@@ -1239,12 +1289,12 @@ function showDetail(o){
       ${o.mode ? `<br>Mode <b>${esc(o.mode)}</b>` : ''}${o.batch ? `<br><small style="color:#7A776C">Batch ${esc(o.batch)} · ${esc(o.src)}</small>` : ''}</div>
     ${o.cx ? `<div class="cxbox">&#8856; Order cancelled<small>${esc([cxM[1] ? 'Cancelled ' + cxM[1] : '', cxM[2] ? 'Reason: ' + cxM[2] : ''].filter(Boolean).join(' · ') || 'Cancelled in Manage Orders')} · Restore it in Manage Orders (BoxUp Labels) to ship it.</small></div>` : ''}
     ${chLine(o)}
-    ${pi ? `<div class="probx" style="background:${pi[2]};color:${pi[1]}">${pi[0]} ${esc(o.problem)} · ${pi[3]}</div>` : ''}
+    ${pi ? `<div class="probx" style="background:${pi[2]};color:${pi[1]}">${pi[0]} ${esc(probTxt(o))} · ${esc(probSub(o, pi))}</div>` : ''}
     ${o.note ? `<div class="csl">&#128221; ${esc(o.note)}</div>` : ''}
     ${o.cs ? `<div class="csl">&#128666; Courier says: ${esc(o.cs)}</div>` : ''}
     ${o.upd ? `<div class="csl">&#9998; Updated ${esc(o.upd)}</div>` : ''}
     ${o.reOf ? `<div class="rsof" id="rsOf">&#8635; Reship of <b>${esc(o.reOf)}</b>${o.reWhy ? ' · ' + esc(o.reWhy) : ''}</div>` : ''}
-    ${o.cx ? '' : `<div class="tl">${STEPS.map((s, i) => `<div class="${i <= k ? 'ok' : ''}"><b>${s === 'Ready' ? 'Label printed' : s === 'Dispatched' ? (o.st === 'partly' ? 'Partly dispatched' : 'Dispatched from gate') : s}</b><small>${sub[s]}</small></div>`).join('')}${rsNew.map(x => `<div class="ok rsx"><b>&#8635; Reshipped as <a href="#" data-rsn="${x.n}">${esc(x.id)}</a></b><small>${esc([fmtD(x.at), x.reWhy, x.boxes + ' box' + (x.boxes > 1 ? 'es' : ''), x.trk ? 'AWB ' + x.trk.split(/[,\s]+/)[0] : ''].filter(Boolean).join(' · '))}</small></div>`).join('')}</div>`}
+    ${o.cx ? '' : `<div class="tl">${tlHtml(o, k, sub)}${rsNew.map(x => `<div class="ok rsx"><b>&#8635; Reshipped as <a href="#" data-rsn="${x.n}">${esc(x.id)}</a></b><small>${esc([fmtD(x.at), x.reWhy, x.boxes + ' box' + (x.boxes > 1 ? 'es' : ''), x.trk ? 'AWB ' + x.trk.split(/[,\s]+/)[0] : ''].filter(Boolean).join(' · '))}</small></div>`).join('')}</div>`}
     ${podHtml(o)}
     <div class="btns">
       ${saTrack ? `<button class="btn" id="trkBtn">&#128279; Track on courier site</button>` : o.link ? `<a class="btn" href="${esc(o.link)}" target="_blank" rel="noopener">&#128279; Track on courier site</a>` : `<button class="btn" disabled>&#128279; Track on courier site</button>`}
@@ -1945,7 +1995,11 @@ const prSrcTxt = v => (PR_SRC.find(x => x[0] === String(v || '').toLowerCase()) 
 const inr = v => '&#8377;' + Number(v).toLocaleString('en-IN', { maximumFractionDigits: 2 });
 function chLine(o){
   const has = o.ach !== '' && o.ach != null && !isNaN(Number(o.ach));
-  return `<div class="chl"><span>Courier charge ${has ? `<b>${inr(o.ach)}</b><span class="tg y">${esc(prSrcTxt(o.asrc) || 'saved')}</span>` : '<span class="tg n">not entered</span>'}</span>${has && (o.akg || o.anote) ? `<small>${esc([o.akg ? o.akg + ' kg' : '', o.anote].filter(Boolean).join(' · '))}</small>` : ''}</div>`;
+  const fwd = `<div class="chl"><span>${o.rch ? 'Forward charge' : 'Courier charge'} ${has ? `<b>${inr(o.ach)}</b><span class="tg y">${esc(prSrcTxt(o.asrc) || 'saved')}</span>` : '<span class="tg n">not entered</span>'}</span>${has && (o.akg || o.anote) ? `<small>${esc([o.akg ? o.akg + ' kg' : '', o.anote].filter(Boolean).join(' · '))}</small>` : ''}</div>`;
+  if(!o.rch) return fwd;
+  const rNum = !isNaN(Number(o.rch)) && o.rch !== '' ? Number(o.rch) : (has ? Number(o.ach) : null);   // 'same as forward' = forward charge
+  return fwd + `<div class="chl"><span>RTO charge ${rNum != null ? `<b>${inr(rNum)}</b>` : '<b>same as forward</b>'}<span class="tg n" style="background:#fbe4e2;color:#9E2B25">${esc(o.rsrc || 'RTO')}</span></span></div>`
+    + (has && rNum != null ? `<div class="chl"><span><b>Total courier charge ${inr(Number(o.ach) + rNum)}</b></span></div>` : '');
 }
 let PR = null;
 function prOpen(o){
@@ -2176,7 +2230,10 @@ function wordMap(t){
   const w = String(t || '').toUpperCase().replace(/\s+/g, ' ').trim();
   if(!w) return null;
   if(/RTO|RETURN/.test(w)) return {s:'', p:'RTO'};
-  if(/UN.?DELIVER|NOT DELIVER|RESCHED|DOOR LOCK|CUSTOMER NOT|REFUSE|ATTEMPT/.test(w)) return {s:'Out for Delivery', p:'Rescheduled'};
+  if(/DAMAG/.test(w)) return {s:'', p:'Damaged'};
+  if(/\bLOST\b/.test(w) && !/RTO LOCK/.test(w)) return {s:'', p:'Lost'};
+  if(/RESCHED|FUTURE DELIVERY|CUSTOMER REQUEST/.test(w)) return {s:'Out for Delivery', p:'Rescheduled'};
+  if(/UN.?DELIVER|NOT DELIVER|DOOR LOCK|CUSTOMER NOT|REFUSE|ATTEMPT|NOT AVAILABLE/.test(w)) return {s:'Out for Delivery', p:'Undelivered'};
   if(/ESCALAT|LOST|DAMAGE|HOLD/.test(w)) return {s:'', p:'Escalated'};
   if(/DELIVERED/.test(w)) return {s:'Delivered', p:''};
   if(/OUT FOR DELIVERY|OFD|OUT FOR DEL/.test(w)) return {s:'Out for Delivery', p:''};
