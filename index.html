@@ -530,6 +530,7 @@
     .ch-btns button[hidden]{display:none}
     .det:has(> .empty:only-child){display:none}
   }
+.vbx{border:2px solid #1e7b3c;background:#f3faf5;border-radius:12px;padding:10px 12px;margin:10px 0}.vbx .vh{font-weight:800;color:#16311f;font-size:13px;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center}.vbx .vr{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:2px 0}.vbx .vr span{color:#6b716c}.vbx .vr b{text-align:right}.vbx .vno{font-family:Consolas,monospace;background:#fff8d6;border:1px solid #e9d68a;border-radius:5px;padding:1px 6px}.vbx a{color:#0b4f8a}.vcp{border:1px solid #cfe3d5;background:#fff;border-radius:7px;padding:3px 8px;font-size:11.5px;font-weight:700;color:#1e7b3c;cursor:pointer}
 </style>
 </head>
 <body>
@@ -590,7 +591,7 @@
 </div>
 
 <div class="ctov" id="ctOv" hidden><div class="ctbx" role="dialog" aria-label="Send tracking link">
-  <div class="ph"><div class="av" id="ctAv">B</div><div><h3 id="ctTitle">Send tracking link</h3><small>The company's own page and access code. It sees only its own orders.</small></div><button type="button" class="x" id="ctX">&#10005;</button></div>
+  <div class="ph"><div class="av" id="ctAv">B</div><div><h3 id="ctTitle">Send tracking link</h3><small>The company's own direct link, no password. It sees only its own orders.</small></div><button type="button" class="x" id="ctX">&#10005;</button></div>
   <div class="pb">
     <div class="k2"><div class="bx"><small class="h">Access code</small><div class="code" id="ctCode">Loading…</div></div><div class="bx"><small class="h">Tracking link</small><a id="ctLink" target="_blank" rel="noopener"></a></div></div>
     <div class="k2"><label><small class="h">WhatsApp number</small><input id="ctNum" inputmode="tel" placeholder="10-digit mobile number"></label><label><small class="h">Email</small><input id="ctMail" type="email" placeholder="client@company.com"></label></div>
@@ -673,7 +674,7 @@
       <div class="sh-msg" id="shSaved">Saved for this company, so next time it fills in by itself.</div>
       <div class="lb">How to send</div>
       <div class="sh-opts" id="shMode">
-        <label class="sh-opt on"><input type="radio" name="shMode" value="link" checked><span class="ico">&#128279;</span><span><b>Share tracking page link</b><small>The company's own live tracking page and access code, by WhatsApp, email or both.</small><span class="dl-mini" id="shVia"><button type="button" class="dl-f on" data-v="wa"><span class="fi" style="background:#25a35a">WA</span><b>WhatsApp</b></button><button type="button" class="dl-f" data-v="em"><span class="fi" style="background:#1a56b8">@</span><b>Email</b></button></span></span></label>
+        <label class="sh-opt on"><input type="radio" name="shMode" value="link" checked><span class="ico">&#128279;</span><span><b>Share tracking page link</b><small>The company's own live tracking page link (no password), by WhatsApp, email or both.</small><span class="dl-mini" id="shVia"><button type="button" class="dl-f on" data-v="wa"><span class="fi" style="background:#25a35a">WA</span><b>WhatsApp</b></button><button type="button" class="dl-f" data-v="em"><span class="fi" style="background:#1a56b8">@</span><b>Email</b></button></span></span></label>
         <label class="sh-opt xo"><input type="radio" name="shMode" value="xls"><span class="ico">&#11015;</span><span><b>Download file</b><small>Excel, PDF or both, only the statuses you pick.</small><span class="dl-mini" id="shFmt"><button type="button" class="dl-f x on" data-f="xls"><span class="fi" style="background:#1d6f42">XLS</span><b>Excel</b></button><button type="button" class="dl-f p" data-f="pdf"><span class="fi" style="background:#c0392b">PDF</span><b>PDF</b></button></span></span></label>
       </div>
       <div class="sh-x" id="shX2" hidden>
@@ -762,6 +763,7 @@ function buildOrders(headers, rows){
     deliv: find(/^deliver(y|ed)( status)?$/), delivOn: find(/^delivered (on|date|at)$/),
     os: col('Order Status'), pr: col('Problem'), note: col('Status Note'), upd: col('Status Updated'), cs: col('Courier Status'), pod: col('POD'), precv: col('Partner Received By'), pup: col('Partner Updated'), pby: col('Partner By'), pst: col('Partner Status'),
     ach: col('Acct Charge'), asrc: col('Acct Source'), akg: col('Acct Kg'), anote: col('Acct Note'), aupd: col('Acct Updated'),
+    pveh: col('Partner Vehicle'), pdrv: col('Partner Driver'), pdph: col('Partner Driver Phone'), ppor: col('Porter Order ID'), peta: col('Porter ETA'), eexp: col('Expected Delivery'),
     att: col('Attempts'), alog: col('Attempt Log'), tlog: col('Track Log'), rst: col('RTO Stage'), rch: col('RTO Charge'), rsrc: col('RTO Charge Src')
   };
   const g = (r, i) => i >= 0 ? String(r[i] == null ? '' : r[i]).trim() : '';
@@ -810,6 +812,7 @@ function buildOrders(headers, rows){
     return {
       cx: !!cxTxt, cxTxt,
       ach: g(r, ix.ach), asrc: g(r, ix.asrc), akg: g(r, ix.akg), anote: g(r, ix.anote), aupd: g(r, ix.aupd),
+      pveh: g(r, ix.pveh), pdrv: g(r, ix.pdrv), pdph: g(r, ix.pdph), ppor: g(r, ix.ppor), peta: g(r, ix.peta), eexp: g(r, ix.eexp),
       att: parseInt(g(r, ix.att), 10) || 0, alog: g(r, ix.alog), tlog: g(r, ix.tlog), rst: g(r, ix.rst), rch: g(r, ix.rch), rsrc: g(r, ix.rsrc),
       step, problem, pod: g(r, ix.pod), precv: g(r, ix.precv), pup: g(r, ix.pup), pby: g(r, ix.pby), pst: g(r, ix.pst), note: g(r, ix.note), upd: g(r, ix.upd), cs: g(r, ix.cs),
       reOf: ((/^reship of\s+([^\s·]+)/i.exec(g(r, ix.src)) || [])[1] || ''), reWhy: ((/^reship of\s+[^\s·]+\s*·\s*(.+)$/i.exec(g(r, ix.src)) || [])[1] || ''),
@@ -1067,8 +1070,8 @@ let CT = null;
 function ctText(co, link, code){
   return [`Hello ${co} team,`, '',
     'You can now track all your BoxUp gift orders live, from our warehouse to your recipients\' doorstep.', '',
-    `\u{1F517} Tracking page: ${link}`, `\u{1F511} Access code: ${code}`, '',
-    `Open the link, enter the code, and you will see only ${co} orders: live status, shipment progress, proof of delivery and a downloadable report.`, '',
+    `\u{1F517} Tracking page: ${link}`, '',
+    `Just open the link, no password needed. You will see only ${co} orders: live status, expected delivery date, shipment progress, proof of delivery and a downloadable report.`, '',
     'Thanks,', 'Team BoxUp Luxury Gifting'].join('\n');
 }
 async function ctOpen(g){
@@ -1272,8 +1275,8 @@ function showDetail(o){
   const k = STEPS.indexOf(o.step);
   const sub = {
     'Ready': esc(fmtDT(o.at) || o.atText) + ' · label printed',
-    'Dispatched': o.dispAt ? esc(fmtDT(o.dispAt)) : (k >= 1 ? (!o.statusTxt || /ready/i.test(o.statusTxt) ? 'marked in Order Tracker' : esc(o.statusTxt)) : 'Not yet' + (o.statusTxt ? ' · ' + esc(o.statusTxt) : '')),
-    'In Transit': k >= 2 ? 'with ' + esc(o.courier || 'courier') : 'waiting for dispatch',
+    'Dispatched': o.dispAt ? esc(fmtDT(o.dispAt)) + (o.pveh ? ' · ' + esc(/porter/i.test(o.courier || '') ? 'Porter ' : '') + esc(o.pveh) : '') : (k >= 1 ? (!o.statusTxt || /ready/i.test(o.statusTxt) ? 'marked in Order Tracker' : esc(o.statusTxt)) : 'Not yet' + (o.statusTxt ? ' · ' + esc(o.statusTxt) : '')),
+    'In Transit': k >= 2 ? 'with ' + esc(o.courier || 'courier') + (o.pdrv ? ' (' + esc(o.pdrv) + ')' : '') + (o.peta && k < 5 ? ' · ' + esc(o.peta) : '') : 'waiting for dispatch',
     'At Destination': k >= 3 ? 'reached the delivery city' : 'not reached yet',
     'Out for Delivery': k >= 4 ? 'with the delivery boy' : 'waiting',
     'Delivered': k >= 5 ? esc(fmtD(o.delivOn) || o.delivTxt || 'Delivered') : 'waiting for courier update'
@@ -1289,6 +1292,7 @@ function showDetail(o){
       ${o.mode ? `<br>Mode <b>${esc(o.mode)}</b>` : ''}${o.batch ? `<br><small style="color:#7A776C">Batch ${esc(o.batch)} · ${esc(o.src)}</small>` : ''}</div>
     ${o.cx ? `<div class="cxbox">&#8856; Order cancelled<small>${esc([cxM[1] ? 'Cancelled ' + cxM[1] : '', cxM[2] ? 'Reason: ' + cxM[2] : ''].filter(Boolean).join(' · ') || 'Cancelled in Manage Orders')} · Restore it in Manage Orders (BoxUp Labels) to ship it.</small></div>` : ''}
     ${chLine(o)}
+    ${vehBox(o)}
     ${pi ? `<div class="probx" style="background:${pi[2]};color:${pi[1]}">${pi[0]} ${esc(probTxt(o))} · ${esc(probSub(o, pi))}</div>` : ''}
     ${o.note ? `<div class="csl">&#128221; ${esc(o.note)}</div>` : ''}
     ${o.cs ? `<div class="csl">&#128666; Courier says: ${esc(o.cs)}</div>` : ''}
@@ -1301,6 +1305,7 @@ function showDetail(o){
       <button class="btn" id="cpBtn" ${o.link || o.trk ? '' : 'disabled'}>&#128203; Copy tracking link</button>
       <button class="btn" id="waBtn">&#128172; Share on WhatsApp</button>
     </div>`;
+  if($('vehCp')) $('vehCp').onclick = () => { const t = vehText(o); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { $('vehCp').textContent = '✓ Copied'; }, () => prompt('Copy this:', t)); };
   if($('updBtn')) $('updBtn').onclick = () => updOpen(o);
   if($('prBtn')) $('prBtn').onclick = () => prOpen(o);
   if($('rsShip')) $('rsShip').onclick = () => rsOpen(o);
@@ -1312,6 +1317,29 @@ function showDetail(o){
   const cp = $('cpBtn');
   if(cp) cp.onclick = () => { const t = o.link || o.trk; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { cp.textContent = '✓ Copied'; }, () => { prompt('Copy this:', t); }); };
   document.querySelectorAll('tr.row').forEach(tr => tr.classList.toggle('sel', +tr.dataset.n === o.n));
+  liveCheck(o);
+}
+/* live courier check the moment an order is opened (DTDC, Delhivery, Shree Anjani, Shree Maruthi, Mark Express, Shiprocket couriers).
+   Once per order every 2 minutes; the answer is also saved in the Label Log by the script. */
+const LIVE_AT = {};
+async function liveCheck(o){
+  if(!o || o.cx || o.step === 'Delivered' || !o.trk) return;
+  const awb = String(o.trk).split(/[,\s]+/)[0], sa = /anjani/i.test(o.courier), key = o.id + '|' + awb;
+  if(!awb || (LIVE_AT[key] && Date.now() - LIVE_AT[key] < 120000)) return;
+  LIVE_AT[key] = Date.now();
+  const box = $('det'), tag = document.createElement('div'); tag.className = 'csl'; tag.id = 'liveTag'; tag.innerHTML = '&#10227; Checking ' + esc(o.courier || 'courier') + ' live…';
+  const at = box.querySelector('.tl') || box.querySelector('.btns'); if(at) at.before(tag);
+  let r = null;
+  try { r = await fetch(LOG_URL + '?' + new URLSearchParams(sa ? {action:'satrack', awb, id:o.id, t:Date.now()} : {action:'ctrack', courier:o.courier, awb, id:o.id, link:o.link || '', t:Date.now()})).then(x => x.json()); } catch(e){}
+  if(SEL !== o) return;
+  if(!r || !r.ok){ const t = $('liveTag'); if(t) t.innerHTML = '&#9888; Live check: ' + esc((r && r.error) || 'courier did not answer') + ' · showing the last saved status'; return; }
+  const m = r.mapped || {};
+  if(m.step && STEPS.indexOf(m.step) > STEPS.indexOf(o.step)) o.step = m.step;
+  if(m.problem || m.step === 'Delivered') o.problem = m.problem || '';
+  if(r.raw) o.cs = (r.courier ? r.courier + ': ' : '') + r.raw + (r.when ? ' (' + r.when + ')' : '') + ' · live ' + new Date().toLocaleTimeString('en-IN', {hour:'numeric', minute:'2-digit'});
+  o.st = o.cx ? 'cancelled' : o.step === 'Delivered' ? 'delivered' : o.problem === 'RTO' ? 'returned' : o.step === 'Ready' ? 'ready' : 'transit';
+  showDetail(o);
+  if(typeof renderView === 'function') try { renderView(); } catch(e){}
 }
 
 /* ---------- Excel of what is on screen ---------- */
@@ -1361,13 +1389,13 @@ function shEmailText(){
   return [who ? `Dear ${who},` : `Dear ${co || 'Sir / Madam'} team,`, '',
     'Greetings from BoxUp Luxury Gifting.', '',
     `We are happy to share ${co ? co + "'s" : 'your company\'s'} own live tracking page. You can follow every gift we ship for you, from our warehouse to your recipients' doorstep.`, '',
-    `Tracking page: ${k && k.link ? k.link : '[getting the link...]'}`, `Access code: *${k && k.code ? k.code : '[getting the code...]'}*`, '',
+    `Tracking page: ${k && k.link ? k.link : '[getting the link...]'}`, '',
     'On the page you can see:',
     `- Live status of each order${n ? ' (' + n + ' order' + (n > 1 ? 's' : '') + ' right now)' : ''}`,
     '- Courier, AWB number and the full shipment journey',
     '- Proof of delivery once a gift is delivered',
     '- A downloadable report of all your orders', '',
-    `How to use it: open the link, enter the 9-character access code, and you will see only ${co || 'your'} orders. The code is meant for your team, so please keep it within your company.`, '',
+    `How to use it: just open the link, no password needed, and you will see only ${co || 'your'} orders. The link is meant for your team, so please keep it within your company.`, '',
     'For any help, just reply to this email.', ''].join('\n');
 }
 const shSubject = () => `Track your BoxUp gift orders live - ${$('shCo').value.trim() || 'BoxUp'}`;
@@ -1423,8 +1451,8 @@ function shText(link){
     const k = SH.ct && SH.ct.key === coKey(co) ? SH.ct : null;
     return [who ? `Dear ${who},` : `Hello ${co || 'there'} team,`, '',
       `You can now track all your BoxUp gift orders live${n ? ' (' + n + ' order' + (n > 1 ? 's' : '') + ' right now)' : ''}, from our warehouse to your recipients' doorstep.`, '',
-      `\u{1F517} Tracking page: ${k && k.link ? k.link : '[getting the link…]'}`, `\u{1F511} Access code: *${k && k.code ? k.code : '[getting the code…]'}*`, '',
-      `Open the link, enter the code, and you will see only ${co || 'your'} orders: live status, shipment progress, proof of delivery and a downloadable report.`, ''].join('\n');
+      `\u{1F517} Tracking page: ${k && k.link ? k.link : '[getting the link…]'}`, '',
+      `Just open the link, no password needed. You will see only ${co || 'your'} orders: live status, expected delivery date, shipment progress, proof of delivery and a downloadable report.`, ''].join('\n');
   }
   const couriers = [...new Set(L.map(o => o.courier).filter(Boolean))].join(', ');
   const boxes = L.reduce((a,o) => a + (o.boxes || 1), 0);
@@ -1467,7 +1495,7 @@ function shRefresh(){
   } else if(lk){
     shGetCode();
     const k = SH.ct && SH.ct.key === coKey($('shCo').value) ? SH.ct : null;
-    $('shFile').textContent = 'Live tracking page' + (k && k.code ? ' · code ' + k.code.replace(/(.{3})(?=.)/g, '$1 ') : '');
+    $('shFile').textContent = 'Live tracking page · direct link, no password';
     $('shFileSub').textContent = k ? (k.err || k.link || 'Getting the link and code…') : 'Getting the link and code…';
   } else {
     $('shFile').textContent = shFileName();
@@ -1479,9 +1507,9 @@ function shRefresh(){
     ? '<b>Then:</b> the file downloads to this computer. Excel: an <b>All</b> sheet plus one sheet per status. PDF: a BoxUp report with a section per status.'
     : m === 'file'
     ? '<b>Then:</b> the Windows share window opens with the Excel attached &rarr; pick <b>WhatsApp</b> &rarr; pick the customer\'s chat &rarr; <b>Send</b>. The message is also copied, so paste it (Ctrl+V) if WhatsApp does not show it.'
-    : wa && em ? '<b>Then:</b> the email goes straight to the customer (access code in <b>bold</b>), and WhatsApp opens on the customer\'s chat &rarr; press <b>Send</b> there. Words between *stars* show in bold in both.'
-    : em ? '<b>Then:</b> the email goes straight to the customer from BoxUp, with the access code in <b>bold</b> and the link clickable. Replies come to logistics@boxupgifting.com. Words between *stars* are sent in bold.'
-    : '<b>Then:</b> WhatsApp opens on the customer\'s chat with the tracking link and access code ready &rarr; press <b>Send</b>.';
+    : wa && em ? '<b>Then:</b> the email goes straight to the customer, and WhatsApp opens on the customer\'s chat &rarr; press <b>Send</b> there. Words between *stars* show in bold in both.'
+    : em ? '<b>Then:</b> the email goes straight to the customer from BoxUp, with the tracking link clickable. Replies come to logistics@boxupgifting.com. Words between *stars* are sent in bold.'
+    : '<b>Then:</b> WhatsApp opens on the customer\'s chat with the tracking link ready &rarr; press <b>Send</b>.';
   $('shGo').innerHTML = m === 'xls' ? '&#11015; Download ' + (SH.xf && SH.xf.size === 2 ? 'Excel + PDF' : SH.xf && SH.xf.has('pdf') ? 'PDF' : 'Excel') : m === 'file' ? '&#128206; Share on WhatsApp' : wa && em ? 'Send on WhatsApp + Email &#10140;' : em ? '&#9993;&#65039; Send by email &#10140;' : 'Send on WhatsApp &#10140;';
   $('shGo').classList.toggle('em', m === 'link' && em && !wa);
   $('shGo').classList.toggle('xg', m === 'xls');
@@ -1993,6 +2021,19 @@ function rsGo(){
 const PR_SRC = [['bill', 'Courier bill'], ['porter fare', 'Porter fare'], ['courier told', 'Courier told'], ['manual', 'Other']];
 const prSrcTxt = v => (PR_SRC.find(x => x[0] === String(v || '').toLowerCase()) || [0, v || ''])[1];
 const inr = v => '&#8377;' + Number(v).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+/* Porter / in-house vehicle details entered by Security at the gate (Gate app) */
+function vehBox(o){
+  if(!/porter|in.?house|store/i.test(o.courier || '') || !(o.pveh || o.pdrv || o.pdph || o.ppor)) return '';
+  const ph = String(o.pdph || '').replace(/\D/g, '').slice(-10), por = /porter/i.test(o.courier || '');
+  const gate = o.dispAt ? fmtDT(o.dispAt) : '';
+  return `<div class="vbx"><div class="vh">🚚 ${por ? 'Porter' : 'Vehicle'} details <button class="vcp" id="vehCp">⧉ Copy</button></div>
+    ${o.pveh ? `<div class="vr"><span>Vehicle no.</span><b class="vno">${esc(o.pveh)}</b></div>` : ''}
+    ${o.pdrv || ph ? `<div class="vr"><span>Driver</span><b>${esc(o.pdrv || '')}${o.pdrv && ph ? ' · ' : ''}${ph ? `<a href="tel:${ph}">${ph.replace(/(\d{5})(\d{5})/, '$1 $2')}</a>` : ''}</b></div>` : ''}
+    ${o.ppor ? `<div class="vr"><span>Porter order ID</span><b>…${esc(o.ppor)}</b></div>` : ''}
+    ${o.peta && o.step !== 'Delivered' ? `<div class="vr"><span>Arrival estimate</span><b>${esc(o.peta)}</b></div>` : ''}
+    ${gate ? `<div class="vr"><span>Gate out</span><b>${esc(gate)}</b></div>` : ''}</div>`;
+}
+function vehText(o){ return [o.id, o.pveh ? 'Vehicle ' + o.pveh : '', o.pdrv || o.pdph ? 'Driver ' + [o.pdrv, o.pdph].filter(Boolean).join(' ') : '', o.ppor ? 'Porter ID …' + o.ppor : '', o.peta ? o.peta : ''].filter(Boolean).join(' · '); }
 function chLine(o){
   const has = o.ach !== '' && o.ach != null && !isNaN(Number(o.ach));
   const fwd = `<div class="chl"><span>${o.rch ? 'Forward charge' : 'Courier charge'} ${has ? `<b>${inr(o.ach)}</b><span class="tg y">${esc(prSrcTxt(o.asrc) || 'saved')}</span>` : '<span class="tg n">not entered</span>'}</span>${has && (o.akg || o.anote) ? `<small>${esc([o.akg ? o.akg + ' kg' : '', o.anote].filter(Boolean).join(' · '))}</small>` : ''}</div>`;
