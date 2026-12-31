@@ -593,7 +593,7 @@
 <div class="ctov" id="ctOv" hidden><div class="ctbx" role="dialog" aria-label="Send tracking link">
   <div class="ph"><div class="av" id="ctAv">B</div><div><h3 id="ctTitle">Send tracking link</h3><small>The company's own direct link, no password. It sees only its own orders.</small></div><button type="button" class="x" id="ctX">&#10005;</button></div>
   <div class="pb">
-    <div class="k2"><div class="bx"><small class="h">Access code</small><div class="code" id="ctCode">Loading…</div></div><div class="bx"><small class="h">Tracking link</small><a id="ctLink" target="_blank" rel="noopener"></a></div></div>
+    <div class="k2" style="grid-template-columns:1fr"><div hidden><div class="code" id="ctCode"></div></div><div class="bx"><small class="h">Tracking link</small><a id="ctLink" target="_blank" rel="noopener"></a></div></div>
     <div class="k2"><label><small class="h">WhatsApp number</small><input id="ctNum" inputmode="tel" placeholder="10-digit mobile number"></label><label><small class="h">Email</small><input id="ctMail" type="email" placeholder="client@company.com"></label></div>
     <label><small class="h">Message (you can edit it)</small><textarea id="ctTxt"></textarea></label>
     <div class="msg" id="ctMsg"></div>
@@ -1078,7 +1078,7 @@ async function ctOpen(g){
   CT = {g, code:'', link:'', edited:false};
   $('ctTitle').textContent = 'Send tracking link to ' + g.name; $('ctAv').textContent = ini(g.name);
   $('ctCode').textContent = 'Loading…'; $('ctLink').textContent = ''; $('ctLink').removeAttribute('href');
-  $('ctNum').value = ''; $('ctMail').value = ''; $('ctTxt').value = ''; $('ctMsg').textContent = 'Getting the access code from the Client Codes tab…'; $('ctMsg').className = 'msg';
+  $('ctNum').value = ''; $('ctMail').value = ''; $('ctTxt').value = ''; $('ctMsg').textContent = 'Getting the tracking link…'; $('ctMsg').className = 'msg';
   ['ctWa', 'ctEm', 'ctCp'].forEach(id => $(id).disabled = true);
   $('ctOv').hidden = false;
   shLoadContacts().then(() => {
@@ -1496,7 +1496,7 @@ function shRefresh(){
     shGetCode();
     const k = SH.ct && SH.ct.key === coKey($('shCo').value) ? SH.ct : null;
     $('shFile').textContent = 'Live tracking page · direct link, no password';
-    $('shFileSub').textContent = k ? (k.err || k.link || 'Getting the link and code…') : 'Getting the link and code…';
+    $('shFileSub').textContent = k ? (k.err || k.link || 'Getting the link…') : 'Getting the link…';
   } else {
     $('shFile').textContent = shFileName();
     $('shFileSub').textContent = `${SH.list.length} order${SH.list.length>1?'s':''} · ${boxes} box${boxes>1?'es':''}${couriers ? ' · ' + couriers : ''}`;
@@ -1782,7 +1782,7 @@ function shSendTrack(){
   const wa = shWa(), em = shEm(), num = wa ? shNumber() : '', mails = em ? shMails() : [];
   if(!SH || (wa && num === null) || (em && (!mails || !mails.length))) return;
   const k = SH.ct && SH.ct.key === coKey($('shCo').value) ? SH.ct : null, st = $('shStatus');
-  if(!k || !k.code){ st.textContent = k && k.err ? k.err : 'Getting the tracking code, try again in a moment.'; st.className = 'sh-msg bad'; return; }
+  if(!k || !k.code){ st.textContent = k && k.err ? k.err : 'Getting the tracking link, try again in a moment.'; st.className = 'sh-msg bad'; return; }
   const text = $('shTxt').value;
   if(wa) window.open((num ? 'https://wa.me/' + num : 'https://api.whatsapp.com/send') + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
   if(em){
